@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Number to Words Converter</title>
+    <!-- Google Fonts for Perfect Khmer & English Rendering -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Kantumruy Pro', 'Inter', sans-serif;
+            background-color: #f4f7f6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        .container {
+            background: #ffffff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 520px;
+        }
+        h2 {
+            text-align: center;
+            color: #1a365d;
+            margin-bottom: 25px;
+            font-size: 22px;
+        }
+        .input-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            color: #4a5568;
+            font-size: 14px;
+        }
+        input[type="number"], select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #cbd5e0;
+            border-radius: 6px;
+            font-size: 16px;
+            box-sizing: border-box;
+            font-family: inherit;
+        }
+        .row {
+            display: flex;
+            gap: 12px;
+        }
+        .row .input-group {
+            flex: 1;
+        }
+        .output-box {
+            background-color: #f7fafc;
+            border-left: 4px solid #3182ce;
+            padding: 12px 15px;
+            margin-top: 15px;
+            border-radius: 0 6px 6px 0;
+            position: relative;
+        }
+        .output-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .output-title {
+            font-size: 12px;
+            color: #718096;
+            text-transform: uppercase;
+            font-weight: bold;
+            letter-spacing: 0.5px;
+        }
+        .copy-btn {
+            background-color: #edf2f7;
+            border: 1px solid #cbd5e0;
+            color: #4a5568;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.2s ease;
+        }
+        .copy-btn:hover {
+            background-color: #e2e8f0;
+            color: #2d3748;
+        }
+        .output-text {
+            font-size: 17px;
+            color: #2d3748;
+            margin-top: 5px;
+            word-wrap: break-word;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Number to Words Converter</h2>
+    
+    <div class="input-group">
+        <label for="numInput">បញ្ចូលចំនួនទឹកប្រាក់ / Enter Amount:</label>
+        <input type="number" id="numInput" placeholder="e.g. 350.50" step="any" oninput="convert()">
+    </div>
+
+    <div class="row">
+        <div class="input-group">
+            <label for="langSelect">ភាសា / Language:</label>
+            <select id="langSelect" onchange="convert()">
+                <option value="KM">ខ្មែរ (Khmer)</option>
+                <option value="EN">English</option>
+            </select>
+        </div>
+
+        <div class="input-group">
+            <label for="currencySelect">រូបិយវត្ថុ / Currency:</label>
+            <select id="currencySelect" onchange="convert()">
+                <option value="USD">USD ($)</option>
+                <option value="KHR">KHR (៛)</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="output-box" id="digitBox">
+        <div class="output-header">
+            <div class="output-title" id="digitTitle">លេខខ្មែរ (Khmer Numerals)</div>
+            <button class="copy-btn" onclick="copyToClipboard('numeralsOutput', this)">Copy</button>
+        </div>
+        <div class="output-text" id="numeralsOutput">-</div>
+    </div>
+
+    <div class="output-box">
+        <div class="output-header">
+            <div class="output-title" id="textTitle">អក្សរ (Text Output)</div>
+            <button class="copy-btn" onclick="copyToClipboard('textOutput', this)">Copy</button>
+        </div>
+        <div class="output-text" id="textOutput">-</div>
+    </div>
+</div>
+
+<script>
+// =========================================================================
+// KHMER CONVERSION LOGIC
+// =========================================================================
+const KHMER_DIGITS = ['០', '១', '២', '៣', '៤', '៥', '៦', '៧', '៨', '៩'];
+const KM_DIGIT_TEXT = ['', 'មួយ', 'ពីរ', 'បី', 'បួន', 'ប្រាំ', 'ប្រាំមួយ', 'ប្រាំពីរ', 'ប្រាំបី', 'ប្រាំបួន'];
+
+function toKhmerNumerals(val) {
+    if (!val && val !== 0) return '-';
+    return val.toString().split('').map(c => (c >= '0' && c <= '9') ? KHMER_DIGITS[parseInt(c)] : c).join('');
+}
+
+function getKmTens(tens, ones) {
+    const tensMap = {1:'ដប់', 2:'ម្ភៃ', 3:'សាមសិប', 4:'សែសិប', 5:'ហាសិប', 6:'ហុកសិប', 7:'ចិតសិប', 8:'ប៉ែតសិប', 9:'កៅសិប'};
+    return (tensMap[tens] || '') + (ones > 0 ? KM_DIGIT_TEXT[ones] : '');
+}
+
+function convertIntToKhmer(numStr) {
+    numStr = numStr.trim();
+    let len = numStr.length;
+    let val = parseInt(numStr, 10);
+    if (val === 0 || isNaN(val)) return 'សូន្យ';
+
+    if (len > 6) {
+        let leftPart = numStr.substring(0, len - 6);
+        let rightPart = numStr.substring(len - 6);
+        let res = convertIntToKhmer(leftPart) + ' លាន ';
+        if (parseInt(rightPart, 10) > 0) res += convertIntToKhmer(rightPart);
+        return res;
+    }
+
+    let result = '';
+    for (let i = 0; i < len; i++) {
+        let pos = len - i;
+        let d = parseInt(numStr[i], 10);
+        if (d > 0) {
+            switch (pos) {
+                case 6: result += KM_DIGIT_TEXT[d] + 'សែន'; break;
+                case 5: result += KM_DIGIT_TEXT[d] + 'ម៉ឺន'; break;
+                case 4: result += KM_DIGIT_TEXT[d] + 'ពាន់'; break;
+                case 3: result += KM_DIGIT_TEXT[d] + 'រយ'; break;
+                case 2: result += getKmTens(d, parseInt(numStr[i + 1], 10)); break;
+                case 1: if (len < 2 || parseInt(numStr[i - 1], 10) === 0) result += KM_DIGIT_TEXT[d]; break;
+            }
+        }
+    }
+    return result;
+}
+
+function getKhmerText(amount, currency) {
+    let isNeg = amount < 0;
+    amount = Math.abs(amount);
+    let parts = amount.toString().split('.');
+    let mainNum = parts[0];
+    let centNum = parts[1] ? parts[1].padEnd(2, '0').substring(0, 2) : '00';
+
+    let mainUnit = (currency === 'KHR') ? 'រៀល' : 'ដុល្លារអាមេរិក';
+    let subUnit = 'សេន';
+
+    let mainText = parseInt(mainNum, 10) > 0 ? convertIntToKhmer(mainNum) + ' ' + mainUnit : 'សូន្យ ' + mainUnit;
+    let subText = parseInt(centNum, 10) > 0 ? convertIntToKhmer(centNum) + ' ' + subUnit : '';
+
+    let fullText = mainText + (subText ? ' និង ' + subText : '');
+    if (isNeg) fullText = 'ដក ' + fullText;
+    return fullText + ' គត់';
+}
+
+// =========================================================================
+// ENGLISH CONVERSION LOGIC
+// =========================================================================
+const EN_ONES = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten",
+                 "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
+const EN_TENS = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+
+function convertBelowThousandEn(n) {
+    if (n === 0) return "";
+    if (n < 20) return EN_ONES[n];
+    if (n < 100) return EN_TENS[Math.floor(n / 10)] + (n % 10 > 0 ? "-" + EN_ONES[n % 10] : "");
+    return EN_ONES[Math.floor(n / 100)] + " Hundred" + (n % 100 > 0 ? " " + convertBelowThousandEn(n % 100) : "");
+}
+
+function convertIntToEnglish(num) {
+    if (num === 0) return "Zero";
+    let parts = [];
+    if (num >= 1000000) {
+        parts.push(convertBelowThousandEn(Math.floor(num / 1000000)) + " Million");
+        num %= 1000000;
+    }
+    if (num >= 1000) {
+        parts.push(convertBelowThousandEn(Math.floor(num / 1000)) + " Thousand");
+        num %= 1000;
+    }
+    if (num > 0) {
+        parts.push(convertBelowThousandEn(num));
+    }
+    return parts.join(" ");
+}
+
+function getEnglishText(amount, currency) {
+    let isNeg = amount < 0;
+    amount = Math.abs(amount);
+    let parts = amount.toString().split('.');
+    let mainNum = parseInt(parts[0], 10);
+    let centNum = parts[1] ? parseInt(parts[1].padEnd(2, '0').substring(0, 2), 10) : 0;
+
+    let mainUnit = (currency === 'KHR') ? 'Riel' : 'US Dollars';
+    let subUnit = (currency === 'KHR') ? 'Cents' : 'Cents';
+
+    let mainText = mainNum > 0 ? convertIntToEnglish(mainNum) + ' ' + mainUnit : 'Zero ' + mainUnit;
+    let subText = centNum > 0 ? convertIntToEnglish(centNum) + ' ' + subUnit : '';
+
+    let fullText = mainText + (subText ? ' and ' + subText : '');
+    if (isNeg) fullText = 'Minus ' + fullText;
+    return fullText + ' Only';
+}
+
+// =========================================================================
+// MAIN CONTROLLER & COPY FUNCTION
+// =========================================================================
+function convert() {
+    let inputVal = document.getElementById('numInput').value;
+    let lang = document.getElementById('langSelect').value;
+    let currency = document.getElementById('currencySelect').value;
+
+    let numeralsOutput = document.getElementById('numeralsOutput');
+    let textOutput = document.getElementById('textOutput');
+    let digitTitle = document.getElementById('digitTitle');
+    let textTitle = document.getElementById('textTitle');
+
+    if (inputVal === '') {
+        numeralsOutput.innerText = '-';
+        textOutput.innerText = '-';
+        return;
+    }
+
+    let num = parseFloat(inputVal);
+
+    if (lang === 'KM') {
+        digitTitle.innerText = 'លេខខ្មែរ (Khmer Numerals)';
+        textTitle.innerText = 'អក្សរខ្មែរ (Khmer Text)';
+        numeralsOutput.innerText = toKhmerNumerals(inputVal);
+        textOutput.innerText = getKhmerText(num, currency);
+    } else {
+        digitTitle.innerText = 'Standard Format';
+        textTitle.innerText = 'English Text';
+        numeralsOutput.innerText = num.toLocaleString('en-US');
+        textOutput.innerText = getEnglishText(num, currency);
+    }
+}
+
+function copyToClipboard(elementId, btnElement) {
+    let textToCopy = document.getElementById(elementId).innerText;
+    if (textToCopy === '-' || !textToCopy) return;
+
+    navigator.clipboard.writeText(textToCopy).then(() => {
+        let originalText = btnElement.innerText;
+        btnElement.innerText = 'Copied!';
+        btnElement.style.backgroundColor = '#cbd5e0';
+        setTimeout(() => {
+            btnElement.innerText = originalText;
+            btnElement.style.backgroundColor = '#edf2f7';
+        }, 1500);
+    });
+}
+</script>
+
+</body>
+</html>
